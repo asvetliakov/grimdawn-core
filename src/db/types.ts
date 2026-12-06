@@ -344,6 +344,17 @@ export interface LevelProgression {
   maxLevel: number;
   /** `maxDevotionPoints`. */
   maxDevotionPoints: number;
+  /**
+   * Health and energy granted per *assigned attribute point* (one point =
+   * `attributePerPoint` of the attribute): `lifeIncrement`,
+   * `lifeIncrementDexterity`, `lifeIncrementIntelligence`, `manaIncrement`.
+   * The engine applies the same rate to attribute from gear and mastery bars, so
+   * divide by `attributePerPoint` for the rate per attribute unit.
+   */
+  vitalsPerPoint?: {
+    health: { physique: number; cunning: number; spirit: number };
+    energy: { physique: number; cunning: number; spirit: number };
+  };
 }
 
 export interface GameDb {

@@ -31,7 +31,7 @@ import {
 } from './types.js';
 
 /** Bump when the shape below changes so stale caches rebuild instead of misreading. */
-export const DB_SCHEMA_VERSION = 15;
+export const DB_SCHEMA_VERSION = 16;
 
 export interface NormalizedDb {
   schemaVersion: number;
@@ -191,11 +191,15 @@ function buildBaseSpeeds(records: Map<string, ArzRecord>): BaseSpeeds {
  * with them. The defaults match 1.3.0.6 in case the record ever moves.
  */
 const PLAYER_LEVELS_RECORD = 'records/creatures/pc/playerlevels.dbr';
-const DEFAULT_LEVEL_PROGRESSION: LevelProgression = {
+const DEFAULT_LEVEL_PROGRESSION: Required<LevelProgression> = {
   attributePointsPerLevel: 1,
   attributePerPoint: { physique: 8, cunning: 8, spirit: 8 },
   maxLevel: 100,
   maxDevotionPoints: 55,
+  vitalsPerPoint: {
+    health: { physique: 20, cunning: 8, spirit: 12 },
+    energy: { physique: 0, cunning: 0, spirit: 16 },
+  },
 };
 
 function buildLevelProgression(records: Map<string, ArzRecord>): LevelProgression {
@@ -212,6 +216,19 @@ function buildLevelProgression(records: Map<string, ArzRecord>): LevelProgressio
     },
     maxLevel: num(rec, 'maxPlayerLevel') ?? d.maxLevel,
     maxDevotionPoints: num(rec, 'maxDevotionPoints') ?? d.maxDevotionPoints,
+    vitalsPerPoint: {
+      health: {
+        physique: num(rec, 'lifeIncrement') ?? d.vitalsPerPoint.health.physique,
+        cunning: num(rec, 'lifeIncrementDexterity') ?? d.vitalsPerPoint.health.cunning,
+        spirit: num(rec, 'lifeIncrementIntelligence') ?? d.vitalsPerPoint.health.spirit,
+      },
+      energy: {
+        // The record has no energy rate for Physique or Cunning.
+        physique: 0,
+        cunning: 0,
+        spirit: num(rec, 'manaIncrement') ?? d.vitalsPerPoint.energy.spirit,
+      },
+    },
   };
 }
 
@@ -353,7 +370,10 @@ const SKILL_CLASS_BAR = /\/_classtraining_[^/]*\.dbr$/i;
  */
 const PET_SKILL_PATH = /\/pets\//;
 /** …and `SkillTree`, which is an ordered list of buttons with no stats at all. */
-const UNINDEXED_SKILL_CLASS = /^(Pet|PetPlayerScaling|SkillTree|Skill.*Pet.*)$/;
+// Summon skills (`Skill_TargetedSpawnPet`, `Skill_SpawnPet`) and their pet
+// modifiers live in the mastery tree, not under `pets/`, and are indexed so a
+// pet build's invested ranks show up; the pets' own scaling records stay out.
+const UNINDEXED_SKILL_CLASS = /^(Pet|PetPlayerScaling|SkillTree)$/;
 
 /** Fields on an item or affix that name a skill record worth indexing deeply. */
 const SKILL_REFERENCE_KEYS = /^(itemSkillName|augmentSkillName\d*|augmentMasteryName\d*|modifiedSkillName\d*|modifierSkillName\d*)$/;

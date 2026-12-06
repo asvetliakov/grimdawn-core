@@ -379,6 +379,26 @@ describe.skipIf(!haveGameInstall())(`game database (${haveGameInstall() ? 'live'
     expect(lp.maxDevotionPoints).toBe(55);
   });
 
+  it('reads health and energy per attribute point out of the player-levels record', { timeout: BUILD_TIMEOUT }, async () => {
+    // lifeIncrement / lifeIncrementDexterity / lifeIncrementIntelligence / manaIncrement.
+    // Checked against an in-game character sheet: these rates, applied to the
+    // attribute gear and mastery bars add, reproduce the sheet's energy exactly.
+    const db = await gameDb();
+    expect(db.levelProgression().vitalsPerPoint).toEqual({
+      health: { physique: 20, cunning: 8, spirit: 12 },
+      energy: { physique: 0, cunning: 0, spirit: 16 },
+    });
+  });
+
+  it('indexes summon skills from the mastery tree, but not the pets’ own records', { timeout: BUILD_TIMEOUT }, async () => {
+    // A pet build's invested ranks live on these records; without them the
+    // character reads as having no summons at all.
+    const db = await gameDb();
+    expect(db.getSkill('records/skills/playerclass03/summon_hellhound1.dbr')?.class).toBe('Skill_TargetedSpawnPet');
+    expect(db.getSkill('records/skills/playerclass03/summon_raven1.dbr')?.class).toBe('Skill_TargetedSpawnPet');
+    expect(db.getSkill('records/skills/playerclass03/pets/pet_hellhound_a02.dbr')).toBeUndefined();
+  });
+
   it('derives the attribute damage rates from the combat formulas record', { timeout: BUILD_TIMEOUT }, async () => {
     // The rates come out of equation strings (`physicalDamageDV*((dexterityDV/245)+1)`),
     // evaluated rather than hardcoded — this is what retired the "engine-side,
